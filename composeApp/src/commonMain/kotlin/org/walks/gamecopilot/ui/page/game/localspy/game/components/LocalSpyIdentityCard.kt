@@ -18,7 +18,6 @@ fun LocalSpyIdentityCard(
             ?.takeIf { it.isNotBlank() }
             ?: "玩家$currentSelectPlayer",
         identity = identity,
-        isSpy = gameState.isSpy(currentSelectPlayer),
         onClose = onClose
     )
 }

@@ -1,0 +1,2 @@
+Fixed a crash when previewing the word bank in Undercover. Pass-and-play rounds now count only after roles are revealed. Private cards no longer give away the player's side during a round.
+Fixed missing first-item IDs in random tools and stale fields after deleting an option. Long-press a wheel segment to edit that option.

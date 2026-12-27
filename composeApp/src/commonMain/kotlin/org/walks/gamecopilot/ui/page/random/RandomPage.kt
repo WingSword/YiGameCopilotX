@@ -128,6 +128,7 @@ fun RandomPage(viewmodel: MainViewmodel) {
     var addRandomDialogShow by remember { mutableStateOf(false) }
     var editRandomDialogShow by remember { mutableStateOf(false) }
     var editConfigName by remember { mutableStateOf("") }
+    var editOptionId by remember { mutableStateOf<Int?>(null) }
     var isShuffling by remember { mutableStateOf(false) }
     var isEditMode by remember { mutableStateOf(false) }
     val randomContent by viewmodel.currentRandomContentState.collectAsState()
@@ -254,6 +255,7 @@ fun RandomPage(viewmodel: MainViewmodel) {
                 isEditMode = !isEditMode
             },
             onEdit = { configName ->
+                editOptionId = null
                 editConfigName = configName
                 editRandomDialogShow = true
                 isEditMode = false
@@ -343,8 +345,11 @@ fun RandomPage(viewmodel: MainViewmodel) {
 
                         WheelRandomComponent(
                             items = wheelItems,
-                            onItemsChange = { newItems ->
-                                viewmodel.updateWheelItems(newItems)
+                            onEditOption = { id ->
+                                editConfigName = currentSelectLabel
+                                editOptionId = id.toIntOrNull()
+                                editRandomDialogShow = true
+                                isEditMode = false
                             },
                             onTriggerRandom = {
                                 viewmodel.handleRandomPageIntent(RandomPageIntent.TriggerRandom)
@@ -463,6 +468,7 @@ fun RandomPage(viewmodel: MainViewmodel) {
                 viewmodel.handleRandomPageIntent(RandomPageIntent.OnChangeNewRandomLabel)
             },
             configName = editConfigName,
+            optionId = editOptionId,
             onShow = {}
         )
     }
@@ -1306,6 +1312,7 @@ fun EditRandomDialog(
     onDismiss: () -> Unit,
     onSave: (RandomListEntity) -> Unit,
     configName: String,
+    optionId: Int? = null,
     onShow: () -> Unit = {}
 ) {
     val design = LocalAppDesign.current
@@ -1356,7 +1363,7 @@ fun EditRandomDialog(
                         if (jsonCards.isNotEmpty()) {
                             val config = Json.decodeFromString<RandomListEntity>(jsonCards)
                             cardListState.clear()
-                            cardListState.addAll(config.list)
+                            cardListState.addAll(config.withPositionIds().list)
                         }
                     } catch (e: Exception) {
                         e.printStackTrace()
@@ -1445,7 +1452,7 @@ fun EditRandomDialog(
                         }
 
                         RANDOM_PAGE_CONFIG_CATE_WHEEL -> {
-                            AddRandomWheelContent(wheelListState = cardListState)
+                            AddRandomWheelContent(wheelListState = cardListState, selectedId = optionId)
                         }
 
                         else -> {

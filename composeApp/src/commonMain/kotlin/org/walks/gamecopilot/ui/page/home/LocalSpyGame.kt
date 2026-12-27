@@ -225,10 +225,6 @@ fun GameGreetingView(key: Int, gameState: LocalSpyEntity, onStart: () -> Unit) {
     var currentSelectPlayer by remember { mutableIntStateOf(1) }
     // 身份显示状态机（默认隐藏）
     val identityDisPlayState = remember { mutableStateOf(IDENTITY_DISMISS) }
-    //单个玩家身份展示状态
-    var playerIdentityState = remember {
-        mutableStateListOf<Int>()
-    }
     // 协程作用域：用于处理动画等异步操作
     val scope = rememberCoroutineScope()
     // 旋转动画：刷新按钮的旋转动画控制
@@ -249,7 +245,6 @@ fun GameGreetingView(key: Int, gameState: LocalSpyEntity, onStart: () -> Unit) {
         watchedTimeList.indices.forEach {
             watchedTimeList[it] = 0
         }
-        playerIdentityState.clear()
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -298,14 +293,6 @@ fun GameGreetingView(key: Int, gameState: LocalSpyEntity, onStart: () -> Unit) {
                         color = if (realGameState.isSpy(currentSelect)) MaterialTheme.colorScheme.error
                         else MaterialTheme.colorScheme.primaryContainer
                     )
-                } else if (playerIdentityState.contains(currentSelect)) {
-                    WeBadge(
-                        if (realGameState.isSpy(currentSelect)) "卧底" else "平民",
-                        size = 12.dp,
-                        fontSize = 10,
-                        color = if (realGameState.isSpy(currentSelect)) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.primaryContainer
-                    )
                 } else if ((watchedTimeList[currentSelect]) > 1) {
                     WeBadge(
                         "查看" + watchedTimeList[currentSelect] + "次",
@@ -321,7 +308,8 @@ fun GameGreetingView(key: Int, gameState: LocalSpyEntity, onStart: () -> Unit) {
                 PlatformHelper.getInstance().vibrateMethod()
             }
         ) { currentSelect ->
-            playerIdentityState.add(currentSelect)
+            currentSelectPlayer = currentSelect
+            identityDisPlayState.value = IDENTITY_SHOW
         }
     }
 
@@ -497,7 +485,6 @@ fun LocalSpyIdentityCard(
                 ?.takeIf { it.isNotBlank() }
                 ?: "玩家$currentSelectPlayer",
             identity = identityText,
-            isSpy = gameState.isSpy(currentSelectPlayer),
             onClose = onClose
         )
     }

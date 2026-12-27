@@ -310,7 +310,7 @@ fun CloudRoomPage(onBack: () -> Unit) {
                             else if(current.isDrawing) CloudDrawingPanel(display, busy, management, playerMode)
                             else if(playerMode) Surface(Modifier.fillMaxWidth().clickable { reveal=!reveal },shape=RoundedCornerShape(design.cornerRadius.card),color=MaterialTheme.colorScheme.primaryContainer, contentColor=MaterialTheme.colorScheme.onPrimaryContainer) {
                                 Column(Modifier.fillMaxWidth().padding(design.spacing.xxl),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(design.spacing.lg)) {
-                                    Text(if(reveal) current.identity?.role.orEmpty() else "我的身份",style=MaterialTheme.typography.titleMedium)
+                                    Text(if(reveal) current.secretCardTitle else if(current.gameType == "spy") "我的词语" else "我的身份",style=MaterialTheme.typography.titleMedium)
                                     Text(if(reveal) current.identity?.word.orEmpty() else "轻点查看",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
                                     Text(if(reveal) "再次轻点隐藏" else "仅自己可见",style=MaterialTheme.typography.bodySmall)
                                 }

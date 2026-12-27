@@ -391,11 +391,11 @@ private fun buildLocalSpyCard(
     )
     val isSpy = order[localIndex] < if (players.size >= 8) 2 else 1
     return LANSecretCard(
-        label = if (isSpy) "你的身份：卧底" else "你的身份：平民",
+        label = "你的词语",
         value = if (isSpy) pair.value else pair.key,
-        group = if (isSpy) "卧底阵营" else "平民阵营",
+        group = "仅自己可见",
         hint = "依次描述这个词，但不要直接说出答案。",
-        note = "身份和词语只在自己的设备上查看。"
+        note = "本局不提示阵营，请根据大家的描述判断。"
     )
 }
 

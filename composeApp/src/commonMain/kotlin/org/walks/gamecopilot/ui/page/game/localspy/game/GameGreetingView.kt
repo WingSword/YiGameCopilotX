@@ -58,10 +58,6 @@ fun GameGreetingView(
         }
     }
     
-    // 单个玩家身份展示状态列表，记录已查看过身份的玩家
-    val playerIdentityState = remember(key) {
-        mutableStateListOf<Int>()
-    }
 
     // 派生游戏状态（根据key变化重置）
     val realGameState = gameState
@@ -78,7 +74,6 @@ fun GameGreetingView(
         repeat(watchedTimeList.size) { index ->
             watchedTimeList[index] = 0
         }
-        playerIdentityState.clear()
         onAllPlayersViewed(false)
         onShowAllIdentitiesChange(false) // 重置游戏结束状态
     }
@@ -96,15 +91,12 @@ fun GameGreetingView(
             getWatchedTime = { watchedTimeList[it] },
             gameState = realGameState,
             identityDisplayState = identityDisPlayState.value,
-            playerIdentityState = playerIdentityState,
             onClick = { currentSelect ->
                 currentSelectPlayer = currentSelect
                 identityDisPlayState.value = IDENTITY_SHOW
                 PlatformHelper.getInstance().vibrateMethod()
             }
-        ) { currentSelect ->
-            playerIdentityState.add(currentSelect)
-        }
+        )
     }
 
     // 身份卡片动画显示逻辑
@@ -132,7 +124,6 @@ fun GameGreetingView(
                     ?.takeIf { it.isNotBlank() }
                     ?: "玩家$currentSelectPlayer",
                 identity = gameState.optIdentity(currentSelectPlayer),
-                isSpy = gameState.isSpy(currentSelectPlayer),
                 onClose = { identityDisPlayState.value = IDENTITY_DISMISS },
                 onRevealed = { watchedTimeList[currentSelectPlayer] += 1 }
             )

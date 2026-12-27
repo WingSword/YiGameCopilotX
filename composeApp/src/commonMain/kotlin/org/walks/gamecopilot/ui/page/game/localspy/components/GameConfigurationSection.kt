@@ -75,7 +75,7 @@ fun GameConfigurationSection(
             Spacer(modifier = Modifier.height(16.dp))
 
             // 词库选择区域 - 可折叠
-            WordLibrarySection(
+            if (gameTimeState == 0 || showAllIdentities) WordLibrarySection(
                 selectedWordGroups = selectedWordGroups,
                 currentWords = currentWords,
                 currentGame = currentGame,

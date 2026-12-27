@@ -15,13 +15,14 @@ fun GameHeaderView(
     isWordLibraryExpanded: Boolean,
     onToggleWordLibrary: (Boolean) -> Unit,
     onShowWordsDialog: () -> Unit,
-    onShowGuide: () -> Unit
+    onShowGuide: () -> Unit,
+    wordLibraryEnabled: Boolean = true
 ) {
     CommonTopBar(
         title = "谁是卧底",
         subtitle = "配置词库，依次传机查看身份",
         onBack = onBack,
-        actions = listOf(
+        actions = (if (wordLibraryEnabled) listOf(
             TopBarAction(
                 icon = Icons.AutoMirrored.Rounded.MenuBook,
                 contentDescription = "查看词库",
@@ -35,7 +36,8 @@ fun GameHeaderView(
                 },
                 contentDescription = if (isWordLibraryExpanded) "折叠词库" else "展开词库",
                 onClick = { onToggleWordLibrary(!isWordLibraryExpanded) }
-            ),
+            )
+        ) else emptyList()) + listOf(
             TopBarAction(
                 icon = Icons.Rounded.Info,
                 contentDescription = "传机流程",

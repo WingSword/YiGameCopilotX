@@ -43,9 +43,7 @@ import yigamecopilotx.composeapp.generated.resources.icon_cardindex_notitle
  * @param getWatchedTime 获取指定玩家观看时长的回调函数（参数：玩家序号，返回：观看时间单位数）
  * @param gameState 当前游戏状态实体，包含玩家身份信息和游戏配置
  * @param identityDisplayState 身份显示状态
- * @param playerIdentityState 单个玩家身份展示状态列表
  * @param onClick 玩家头像点击事件回调（参数：被点击的玩家序号）
- * @param onLongClick 玩家头像长按事件回调（参数：被长按的玩家序号）
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -54,9 +52,7 @@ fun LocalPlayerSelectArea(
     getWatchedTime: (Int) -> Int,
     gameState: LocalSpyEntity,
     identityDisplayState: Int,
-    playerIdentityState: List<Int>,
-    onClick: (Int) -> Unit,
-    onLongClick: (Int) -> Unit
+    onClick: (Int) -> Unit
 ) {
     // The page owns vertical scrolling. Bound the grid to its finite rows so its
     // lazy layout never receives an infinite height from the parent Scroll.
@@ -78,7 +74,7 @@ fun LocalPlayerSelectArea(
                     modifier = Modifier
                         .size(100.dp)
                         .combinedClickable(
-                            onLongClick = { onLongClick(currentPlayer) },
+                            onLongClick = { onClick(currentPlayer) },
                             onClick = { onClick(currentPlayer) },
                             interactionSource = remember { MutableInteractionSource() },
                             indication = LocalIndication.current
@@ -106,20 +102,6 @@ fun LocalPlayerSelectArea(
                             identityDisplayState == IDENTITY_SHOW_ALL -> {
                                 Text(
                                     text = gameState.optIdentity(currentPlayer),
-                                    modifier = Modifier.padding(10.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    textAlign = TextAlign.Center,
-                                    color = if (gameState.isSpy(currentPlayer))
-                                        MaterialTheme.colorScheme.error
-                                    else
-                                        MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-
-                            playerIdentityState.contains(currentPlayer) -> {
-                                Text(
-                                    text = if (gameState.isSpy(currentPlayer)) "卧底" else "平民",
                                     modifier = Modifier.padding(10.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     textAlign = TextAlign.Center,

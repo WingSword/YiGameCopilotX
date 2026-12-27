@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import org.walks.gamecopilot.MainViewmodel
 import org.walks.gamecopilot.PlatformHelper
 import org.walks.gamecopilot.data.GameStatsManager
-import org.walks.gamecopilot.data.entity.GameMode
+import org.walks.gamecopilot.currentTimeMillis
 import org.walks.gamecopilot.getWordMapBySelectedGroups
 import org.walks.gamecopilot.intent.AiIntent
 import org.walks.gamecopilot.intent.GameIntent
@@ -30,6 +30,8 @@ import org.walks.gamecopilot.ui.page.game.localspy.components.GameConfigurationS
 import org.walks.gamecopilot.ui.page.game.localspy.components.GameHeaderView
 import org.walks.gamecopilot.ui.page.game.localspy.components.WordsDialog
 import org.walks.gamecopilot.ui.page.game.localspy.game.GameGreetingView
+
+private data class PendingSpyRound(val playerCount: Int, val startTime: Long)
 
 /**
  * 本地卧底游戏页面
@@ -80,9 +82,14 @@ fun LocalSpyGamePage(viewmodel: MainViewmodel, onBack: () -> Unit) {
         }
     }
 
-    LaunchedEffect(showAllIdentities) {
-        if (showAllIdentities && gameTimeState > 0) {
-            GameStatsManager.completeLatestGame(GameMode.SPY_MAIN, "身份已公布")
+    // 跟随本局页面生命周期。退出或重新开局时丢弃未结算的记录。
+    var pendingRound by remember { mutableStateOf<PendingSpyRound?>(null) }
+    fun setIdentitiesRevealed(revealed: Boolean) {
+        showAllIdentities = revealed
+        if (revealed) {
+            val round = pendingRound ?: return
+            pendingRound = null
+            GameStatsManager.recordCompletedSpyGame(round.playerCount, round.startTime)
         }
     }
     
@@ -111,7 +118,8 @@ fun LocalSpyGamePage(viewmodel: MainViewmodel, onBack: () -> Unit) {
             isWordLibraryExpanded = isWordLibraryExpanded,
             onToggleWordLibrary = { isWordLibraryExpanded = it },
             onShowWordsDialog = { showWordsDialog = true },
-            onShowGuide = { showGuideDialog = true }
+            onShowGuide = { showGuideDialog = true },
+            wordLibraryEnabled = gameTimeState == 0 || showAllIdentities
         )
 
         Column(
@@ -137,12 +145,12 @@ fun LocalSpyGamePage(viewmodel: MainViewmodel, onBack: () -> Unit) {
             allPlayersViewed = allPlayersViewed,
             onWordsDialogChange = { showWordsDialog = it },
             onWordLibraryToggle = { isWordLibraryExpanded = it },
-            onShowAllIdentities = { showAllIdentities = it },
+            onShowAllIdentities = ::setIdentitiesRevealed,
             onAllPlayersViewed = { allPlayersViewed = it },
             onGameIntent = { intent ->
                 viewmodel.handleGameIntent(intent)
                 if (intent == GameIntent.StartGame) {
-                    GameStatsManager.recordGameStart(GameMode.SPY_MAIN, playerNum)
+                    pendingRound = PendingSpyRound(playerNum, currentTimeMillis())
                 }
             },
             onGameTimeStateChange = { gameTimeState = it }
@@ -157,7 +165,7 @@ fun LocalSpyGamePage(viewmodel: MainViewmodel, onBack: () -> Unit) {
                     key = gameTimeState,
                     gameState = currentGame,
                     showAllIdentities = showAllIdentities,
-                    onShowAllIdentitiesChange = { showAllIdentities = it },
+                    onShowAllIdentitiesChange = ::setIdentitiesRevealed,
                     onAllPlayersViewed = { allPlayersViewed = it }
                 )
 
@@ -182,7 +190,7 @@ fun LocalSpyGamePage(viewmodel: MainViewmodel, onBack: () -> Unit) {
     
     // 词汇查看弹窗
     WordsDialog(
-        show = showWordsDialog,
+        show = showWordsDialog && (gameTimeState == 0 || showAllIdentities),
         onDismiss = { showWordsDialog = false },
         currentWords = currentWords,
         currentGame = currentGame

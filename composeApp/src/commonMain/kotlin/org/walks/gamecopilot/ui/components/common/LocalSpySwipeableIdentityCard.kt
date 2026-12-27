@@ -28,11 +28,11 @@ fun LocalSpySwipeableIdentityCard(
     playerNumber: Int,
     nickname: String,
     identity: String,
-    isSpy: Boolean,
     onClose: () -> Unit = {},
     onRevealed: () -> Unit = {}
 ) {
-    val accentColor = if (isSpy) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    // Both faces must look the same for every role, including before revealing the word.
+    val accentColor = MaterialTheme.colorScheme.primary
     val colors = rememberIdentityCardColors().copy(accent = accentColor)
 
     SwipeableIdentityCardShell(
@@ -52,7 +52,6 @@ fun LocalSpySwipeableIdentityCard(
         visibleContent = {
             LocalSpyRevealedFace(
                 identity = identity,
-                roleLabel = if (isSpy) "卧底" else "平民",
                 accentColor = accentColor
             )
         }
@@ -111,7 +110,6 @@ private fun LocalSpyHiddenFace(
 @Composable
 private fun LocalSpyRevealedFace(
     identity: String,
-    roleLabel: String,
     accentColor: Color
 ) {
     Column(
@@ -120,7 +118,7 @@ private fun LocalSpyRevealedFace(
             .padding(16.dp)
     ) {
         Text(
-            text = roleLabel,
+            text = "你的词语",
             fontWeight = FontWeight.Bold,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Start,

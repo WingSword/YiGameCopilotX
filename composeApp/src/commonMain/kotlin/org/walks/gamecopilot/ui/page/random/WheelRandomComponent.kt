@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +16,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -32,13 +36,14 @@ import kotlin.random.Random
 
 /** Only the canvas rotates; the centre control and layout remain stationary. */
 @Composable
-fun WheelRandomComponent(items: List<WheelItem>, onItemsChange: (List<WheelItem>) -> Unit,
+fun WheelRandomComponent(items: List<WheelItem>, onEditOption: (String) -> Unit,
                          onTriggerRandom: () -> Unit) {
     val options = remember(items) { items.map { it.copy(weight = if (it.weight.isFinite() && it.weight > 0) it.weight else 1f) } }
     val angle = remember(items) { Animatable(0f) }
     var spinning by remember(items) { mutableStateOf(false) }
     var result by remember(items) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    val editOption by rememberUpdatedState(onEditOption)
     val measurer = rememberTextMeasurer()
     val colors = listOf(Color(0xFFBCEAD6), Color(0xFFD4E1BC), Color(0xFFF6DCDC), Color(0xFFFDEBD0), Color(0xFFDAD0DD), Color(0xFFD8EAF7))
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -52,7 +57,24 @@ fun WheelRandomComponent(items: List<WheelItem>, onItemsChange: (List<WheelItem>
                     fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Box(Modifier.size(diameter), contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.matchParentSize()) {
+                    Canvas(Modifier.matchParentSize()
+                        .semantics { contentDescription = "转盘选项" }
+                        .pointerInput(options, spinning) {
+                            if (spinning || options.isEmpty()) return@pointerInput
+                            detectTapGestures(onLongPress = { point ->
+                                val offset = point - Offset(size.width / 2f, size.height / 2f)
+                                val radius = min(size.width, size.height) / 2f - 8.dp.toPx()
+                                if (offset.getDistance() > radius) return@detectTapGestures
+
+                                // 从正上方顺时针量取角度，并扣除转盘停下时的旋转量。
+                                val degrees = atan2(offset.y, offset.x) * 180.0 / PI
+                                val fraction = (degrees + 90 - angle.value).mod(360.0) / 360.0
+                                var cursor = fraction * options.sumOf { it.weight.toDouble() }
+                                val hit = options.firstOrNull { cursor -= it.weight; cursor < 0 }
+                                editOption((hit ?: options.last()).id)
+                            })
+                        }
+                    ) {
                         val radius = size.minDimension / 2 - 8.dp.toPx()
                         val total = options.sumOf { it.weight.toDouble() }
                         rotate(angle.value) {
@@ -100,7 +122,7 @@ fun WheelRandomComponent(items: List<WheelItem>, onItemsChange: (List<WheelItem>
                         Text(if (spinning) "转动中" else "开始", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Text(if (options.isEmpty()) "请添加转盘选项" else "轻点中心，转出一个答案", fontSize = 12.sp,
+                Text(if (options.isEmpty()) "请添加转盘选项" else "轻点中心转动，长按选项编辑", fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

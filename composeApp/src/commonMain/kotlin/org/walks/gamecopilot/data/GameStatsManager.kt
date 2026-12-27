@@ -27,7 +27,7 @@ data class GameRecord(
 /**
  * 单机游戏数据统计管理器
  *
- * 仅在游戏真正开始后写入记录，并在对应游戏结束时补全结果与时长。
+ * 无法恢复的同机卧底局在公布身份时才写入记录，其他玩法沿用开局和结算两步记录。
  * 数据持久化到 MMKV，同时通过 [recordsFlow] 向界面发布最新快照。
  */
 object GameStatsManager {
@@ -68,14 +68,24 @@ object GameStatsManager {
         ) {
             return
         }
-        val record = GameRecord(
-            gameModeOrdinal = gameMode.ordinal,
-            gameModeName = gameMode.title,
-            playerCount = safePlayerCount,
-            startTime = now,
-            durationMillis = 0L,
-            winner = ""
+        appendRecord(GameRecord(gameMode.ordinal, gameMode.title, safePlayerCount, now, 0L, ""))
+    }
+
+    fun recordCompletedSpyGame(playerCount: Int, startTime: Long) {
+        val mode = GameMode.SPY_MAIN
+        appendRecord(
+            GameRecord(
+                gameModeOrdinal = mode.ordinal,
+                gameModeName = mode.title,
+                playerCount = playerCount,
+                startTime = startTime,
+                durationMillis = (Clock.System.now().toEpochMilliseconds() - startTime).coerceAtLeast(0L),
+                winner = "身份已公布"
+            )
         )
+    }
+
+    private fun appendRecord(record: GameRecord) {
         records.add(record)
         if (records.size > recordLimit) {
             records.subList(0, records.size - recordLimit).clear()
@@ -145,6 +155,8 @@ object GameStatsManager {
                 records.clear()
                 records.addAll(
                     json.decodeFromString(ListSerializer(GameRecord.serializer()), raw)
+                        // 旧版进程退出后无法恢复的卧底局没有结算结果。
+                        .filterNot { it.gameModeOrdinal == GameMode.SPY_MAIN.ordinal && it.winner.isBlank() }
                         .takeLast(recordLimit)
                 )
             }

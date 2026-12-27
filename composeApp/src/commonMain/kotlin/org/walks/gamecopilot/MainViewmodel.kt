@@ -286,12 +286,8 @@ class MainViewmodel : ViewModel() {
                     return
                 }
                 try {
-                    // 序列化卡片列表
-                    val jsonCards =
-                        Json.encodeToString(RandomListEntity.serializer(), intent.randomListEntity)
-                    // 保存到 MMKV
+                    storeRandomConfig(intent.randomListEntity)
                     MMKVUtils.apply {
-                        put(MMKV_RANDOM_CARDS_SETTING_KEY + intent.randomListEntity.name, jsonCards)
                         putSet(
                             MMKV_RANDOM_LABEL_NAME_KEY,
                             getSet(MMKV_RANDOM_LABEL_NAME_KEY)
@@ -311,13 +307,8 @@ class MainViewmodel : ViewModel() {
                     return
                 }
                 try {
-                    // 序列化卡片列表
-                    val jsonCards =
-                        Json.encodeToString(RandomListEntity.serializer(), intent.randomListEntity)
-                    // 保存到 MMKV（使用相同的key，会覆盖原有配置）
+                    val saved = storeRandomConfig(intent.randomListEntity)
                     MMKVUtils.apply {
-                        put(MMKV_RANDOM_CARDS_SETTING_KEY + intent.randomListEntity.name, jsonCards)
-
                         // 更新名称列表（确保配置名称存在）
                         val currentNameSet = getSet(MMKV_RANDOM_LABEL_NAME_KEY) ?: setOf()
                         if (!currentNameSet.contains(intent.randomListEntity.name)) {
@@ -331,7 +322,7 @@ class MainViewmodel : ViewModel() {
                     // 如果编辑的是当前选中的配置，更新当前显示的内容
                     val currentConfigName = _currentRandomContentState.value.name
                     if (currentConfigName == intent.randomListEntity.name) {
-                        _currentRandomContentState.value = intent.randomListEntity
+                        _currentRandomContentState.value = saved
                         _randomToolOutcomeState.value = RandomToolOutcome(
                             configName = intent.randomListEntity.name
                         )
@@ -1057,15 +1048,21 @@ class MainViewmodel : ViewModel() {
         }
     }
 
+    private fun storeRandomConfig(config: RandomListEntity): RandomListEntity {
+        val saved = config.withPositionIds()
+        MMKVUtils.put(
+            MMKV_RANDOM_CARDS_SETTING_KEY + saved.name,
+            Json.encodeToString(RandomListEntity.serializer(), saved)
+        )
+        return saved
+    }
+
     private fun ensureRandomConfig(
         labels: MutableSet<String>,
         config: RandomListEntity
     ) {
         if (labels.add(config.name)) {
-            MMKVUtils.put(
-                MMKV_RANDOM_CARDS_SETTING_KEY + config.name,
-                Json.encodeToString(RandomListEntity.serializer(), config)
-            )
+            storeRandomConfig(config)
         }
     }
 
@@ -1093,10 +1090,7 @@ class MainViewmodel : ViewModel() {
             }
 
             if (storedLabel != sanitized.name) MMKVUtils.remove(storageKey)
-            MMKVUtils.put(
-                MMKV_RANDOM_CARDS_SETTING_KEY + sanitized.name,
-                Json.encodeToString(RandomListEntity.serializer(), sanitized)
-            )
+            storeRandomConfig(sanitized)
         }
         return sanitizedLabels
     }
@@ -1125,7 +1119,7 @@ class MainViewmodel : ViewModel() {
 
         val source = config.list.take(if (prefix == RANDOM_PAGE_CONFIG_CATE_WHEEL) 20 else 30)
         val items = when (prefix) {
-            RANDOM_PAGE_CONFIG_CATE_DICE -> source.mapIndexed { index, item ->
+            RANDOM_PAGE_CONFIG_CATE_DICE -> source.map { item ->
                 var first = item.first.toIntOrDefault(1).coerceIn(1, 100)
                 var second = item.second.toIntOrDefault(6).coerceIn(1, 100)
                 if (first > second) {
@@ -1133,12 +1127,11 @@ class MainViewmodel : ViewModel() {
                     first = second
                     second = originalFirst
                 }
-                RandomItem(index, second.toString(), first.toString(), prefix)
-            }.ifEmpty { listOf(RandomItem(0, "6", "1", prefix)) }
+                RandomItem(first = first.toString(), second = second.toString(), cate = prefix)
+            }.ifEmpty { listOf(RandomItem(first = "1", second = "6", cate = prefix)) }
 
             RANDOM_PAGE_CONFIG_CATE_WHEEL -> source.mapIndexed { index, item ->
                 RandomItem(
-                    id = index,
                     first = clean(item.first, "选项${index + 1}", 24),
                     second = item.second.toIntOrDefault(1).coerceIn(1, 100).toString(),
                     cate = prefix
@@ -1146,7 +1139,7 @@ class MainViewmodel : ViewModel() {
             }.toMutableList().apply {
                 while (size < 2) {
                     val index = size
-                    add(RandomItem(index, "50", "选项${index + 1}", prefix))
+                    add(RandomItem(first = "选项${index + 1}", second = "50", cate = prefix))
                 }
             }
 
@@ -1163,16 +1156,15 @@ class MainViewmodel : ViewModel() {
                     "牌面 ${index + 1}"
                 }
                 RandomItem(
-                    id = index,
                     first = clean(item.first, firstFallback, 40),
                     second = clean(item.second, secondFallback, 40),
                     cate = prefix
                 )
             }.ifEmpty {
                 if (prefix == RANDOM_PAGE_CONFIG_CATE_COIN) {
-                    listOf(RandomItem(0, "反面", "正面", prefix))
+                    listOf(RandomItem(first = "正面", second = "反面", cate = prefix))
                 } else {
-                    listOf(RandomItem(0, "牌面 1", "牌背 1", prefix))
+                    listOf(RandomItem(first = "牌背 1", second = "牌面 1", cate = prefix))
                 }
             }
 
@@ -1242,10 +1234,7 @@ class MainViewmodel : ViewModel() {
                 list = replacementItems,
                 refreshTime = 0L
             )
-            MMKVUtils.put(
-                storageKey,
-                Json.encodeToString(RandomListEntity.serializer(), migratedConfig)
-            )
+            storeRandomConfig(migratedConfig)
             GameLogger.debug("已迁移旧版随机配置: $configName")
         } catch (e: Exception) {
             GameLogger.error("迁移旧版随机配置失败: $configName", e)
@@ -1262,9 +1251,8 @@ class MainViewmodel : ViewModel() {
         val currentConfig = _currentRandomContentState.value.name
         if (currentConfig.isNotEmpty()) {
             // 将 WheelItem 列表转换为 RandomItem 列表并保存
-            val randomItems = items.mapIndexed { index, wheelItem ->
+            val randomItems = items.map { wheelItem ->
                 RandomItem(
-                    id = index,
                     first = wheelItem.text,
                     second = wheelItem.weight.toString()
                 )
@@ -1277,8 +1265,7 @@ class MainViewmodel : ViewModel() {
             )
 
             try {
-                val json = Json.encodeToString(RandomListEntity.serializer(), configEntity)
-                MMKVUtils.put(MMKV_RANDOM_CARDS_SETTING_KEY + currentConfig, json)
+                storeRandomConfig(configEntity)
             } catch (e: Exception) {
                 GameLogger.error("保存转盘配置失败: $currentConfig", e)
             }

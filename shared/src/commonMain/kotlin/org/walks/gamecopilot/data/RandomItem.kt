@@ -19,4 +19,9 @@ data class RandomListEntity(
     val list: List<RandomItem> = listOf(),
     val name: String = "",
     var refreshTime: Long = 0
-)
+) {
+    // 0 是旧数据缺省值。按界面序号从 1 保存，避免首项 ID 被 JSON 默认值省略。
+    fun withPositionIds(): RandomListEntity = copy(
+        list = list.mapIndexed { index, item -> item.copy(id = index + 1) }
+    )
+}

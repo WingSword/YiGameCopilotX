@@ -46,6 +46,8 @@ const val CLOUD_SERVER_UPGRADE_MESSAGE = "服务器版本较旧，暂不支持�
     val isHunt get() = gameType == "hunt"
     val isAvalon get() = gameType == "avalon"
     val isDrawing get() = gameType == "drawing"
+    // Also protect players when connecting to an older server that still sends the role.
+    val secretCardTitle get() = if (gameType == "spy" && status != "FINISHED") "你的词语" else identity?.role.orEmpty()
     val gameTitle get() = when(gameType) { "werewolf" -> "一夜终极狼人"; "ledger" -> "桌游记账"; "hunt" -> "猎巫镇 · 简化版"; "avalon" -> "阿瓦隆"; "drawing" -> "你画我猜"; else -> "谁是卧底" }
     val hasEnoughPlayers get() = if (isLedger) players.size >= 2 else if (isOneNight || isHunt || isAvalon || isDrawing) players.size == maxPlayers else players.size >= 4 && spyCount + blankCount < players.size / 2.0
 }

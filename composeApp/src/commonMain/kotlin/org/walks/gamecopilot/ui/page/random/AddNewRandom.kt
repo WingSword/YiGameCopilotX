@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,6 +77,9 @@ import yigamecopilotx.composeapp.generated.resources.icon_card
 import yigamecopilotx.composeapp.generated.resources.icon_coin
 import yigamecopilotx.composeapp.generated.resources.icon_dice
 import yigamecopilotx.composeapp.generated.resources.icon_wheel_svg
+
+// 编辑期间行号会因删除而改变，输入框的状态应跟随原条目，保存时再统一编号。
+private fun List<RandomItem>.nextItemId() = (maxOfOrNull { it.id } ?: 0) + 1
 
 
 /**
@@ -197,7 +203,7 @@ fun AddRandomDiceContent(
                 modifier = Modifier
                     .size(40.dp)
                     .clickable {
-                        diceListState.add(RandomItem(first = "1", second = "6"))
+                        diceListState.add(RandomItem(id = diceListState.nextItemId(), first = "1", second = "6"))
                     }
                     .border(
                         shape = RoundedCornerShape(8.dp),
@@ -210,13 +216,10 @@ fun AddRandomDiceContent(
         }
 
         // 骰子配置列表
-        diceListState.forEachIndexed { index, diceState ->
-            DiceItemInput(
-                diceState = diceState,
-                onDelete = {
-                    diceListState.remove(diceState)
-                }
-            )
+        diceListState.forEach { diceState ->
+            key(diceState.id) {
+                DiceItemInput(diceState) { diceListState.remove(diceState) }
+            }
         }
     }
 }
@@ -367,7 +370,7 @@ fun AddRandomListContent(
                 modifier = Modifier
                     .fillMaxWidth(0.25f)
                     .clickable {
-                        cardListState.add(RandomItem())
+                        cardListState.add(RandomItem(id = cardListState.nextItemId()))
                     }
                     .border(
                         shape = RoundedCornerShape(8.dp),
@@ -381,9 +384,9 @@ fun AddRandomListContent(
 
         // 列表项
         cardListState.forEach { cardState ->
-            ItemInput(cardState, randomCate, {
-                cardListState.remove(cardState)
-            })
+            key(cardState.id) {
+                ItemInput(cardState, randomCate) { cardListState.remove(cardState) }
+            }
         }
     }
 }
@@ -695,7 +698,8 @@ fun validateAndCorrectWheelWeights(wheelListState: SnapshotStateList<RandomItem>
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddRandomWheelContent(
-    wheelListState: SnapshotStateList<RandomItem>
+    wheelListState: SnapshotStateList<RandomItem>,
+    selectedId: Int? = null
 ) {
     Column(
         modifier = Modifier.padding(horizontal = 10.dp),
@@ -716,6 +720,7 @@ fun AddRandomWheelContent(
                         if (wheelListState.size < 20) {
                             wheelListState.add(
                                 RandomItem(
+                                    id = wheelListState.nextItemId(),
                                     first = "选项${wheelListState.size + 1}",
                                     second = "1" // 默认权重为1
                                 )
@@ -785,14 +790,20 @@ fun AddRandomWheelContent(
             verticalArrangement = spacedBy(8.dp)
         ) {
             wheelListState.forEachIndexed { index, wheelState ->
-                Box(modifier = Modifier.weight(0.5f)) {
-                    WheelItemInput(
-                        wheelState = wheelState,
-                        index = index,
-                        onDelete = {
-                            wheelListState.remove(wheelState)
-                        }
-                    )
+                key(wheelState.id) {
+                    val highlight = if (wheelState.id == selectedId) {
+                        val requester = remember { BringIntoViewRequester() }
+                        LaunchedEffect(requester) { requester.bringIntoView() }
+                        Modifier.bringIntoViewRequester(requester)
+                            .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                    } else Modifier
+                    Box(modifier = Modifier.weight(0.5f).then(highlight)) {
+                        WheelItemInput(
+                            wheelState = wheelState,
+                            index = index,
+                            onDelete = { wheelListState.remove(wheelState) }
+                        )
+                    }
                 }
             }
         }

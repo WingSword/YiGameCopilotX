@@ -48,6 +48,7 @@ fun WordsDialog(
             title = "当前可用词汇",
             subtitle = "${currentWords.size} 个词组，已自动隐藏本局正在使用的词。",
             onDismiss = onDismiss,
+            scrollable = false, // 由下方网格独立滚动，保留弹窗提供的有限高度
             modifier = Modifier.fillMaxHeight(0.72f)
         ) {
                     // 词汇列表 - 过滤掉当前游戏使用的词汇

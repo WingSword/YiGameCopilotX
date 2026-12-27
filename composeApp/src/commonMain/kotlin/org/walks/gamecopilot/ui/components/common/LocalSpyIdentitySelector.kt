@@ -42,7 +42,6 @@ fun LocalSpyIdentitySelector(
                 playerNumber = playerNumber,
                 nickname = nickname,
                 identity = identity,
-                isSpy = gameState.isSpy(playerNumber),
                 onClose = onClose
             )
         }
