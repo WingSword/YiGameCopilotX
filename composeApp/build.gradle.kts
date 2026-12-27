@@ -126,27 +126,27 @@ android {
         applicationId = "org.walks.gamecopilot"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 13
-        versionName = "1.6.3"
+        versionCode = 14
+        versionName = "1.6.4"
     }
 
     flavorDimensions += "distribution"
     productFlavors {
-        listOf("domestic", "googlePlay", "direct", "fdroid").forEach { channel ->
-            create(channel) {
-                dimension = "distribution"
-                buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"$channel\"")
-                manifestPlaceholders["distributionChannel"] = channel
-                if (channel == "googlePlay") {
-                    targetSdk = libs.versions.android.playTargetSdk.get().toInt()
-                }
-                if (channel == "domestic") {
-                    // Isolate store installs and data from full APK / F-Droid updates.
-                    applicationIdSuffix = ".domestic"
-                    versionNameSuffix = "-domestic"
-                }
-            }
+        configureEach {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION_CHANNEL", "\"$name\"")
+            manifestPlaceholders["distributionChannel"] = name
         }
+        // Keep flavor boundaries explicit for F-Droid's static version detector.
+        create("domestic") {
+            applicationIdSuffix = ".domestic"
+            versionNameSuffix = "-domestic"
+        }
+        create("googlePlay") {
+            targetSdk = libs.versions.android.playTargetSdk.get().toInt()
+        }
+        create("direct")
+        create("fdroid")
     }
 
     packaging {

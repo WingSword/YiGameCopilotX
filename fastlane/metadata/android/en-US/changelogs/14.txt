@@ -1,0 +1,3 @@
+Corrected version detection on F-Droid. Includes all 1.6.3 fixes.
+Undercover word previews no longer crash. Pass-and-play rounds count only after roles are revealed. Private cards hide players' sides during play.
+Fixed random tool IDs and stale fields after deletion. Long-press a wheel segment to edit it.
